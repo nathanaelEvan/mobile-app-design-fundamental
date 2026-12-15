@@ -120,6 +120,34 @@
     .seg label { display: grid; place-items: center; min-block-size: var(--target); border-radius: var(--radius-full); color: var(--on-surface-default); }
     .seg label:has(:checked) { background: var(--bg-surface-01); }
     .ok-seg label { transition: background-color var(--dur-short-2) var(--ease-standard); }
+    /* the generated look (anti-patterns.md 26-36): one of each, each beside its near miss */
+    .app-bar { backdrop-filter: blur(0.5rem); } /* one blurred bar over the scroller: fine */
+    @keyframes bad-pulse { 50% { opacity: 0.4; } }
+    @keyframes ok-spin { to { rotate: 1turn; } }
+    .bad-pulse, .ok-spinner { display: inline-block; inline-size: 0.5rem; block-size: 0.5rem; border-radius: var(--radius-full);
+                              background: var(--bg-brand-default); }
+    .bad-pulse { animation: bad-pulse 1s infinite; }
+    .ok-spinner { animation: ok-spin 1s linear infinite; }
+    .bad-glow { padding: var(--space-4); box-shadow: 0 0 2rem var(--bg-brand-default); }
+    .ok-float { padding: var(--space-4); box-shadow: var(--shadow-float); }
+    .bad-stripe, .ok-stripe { padding: var(--space-4); border-inline-start: 4px solid var(--bg-brand-default); }
+    .bad-glass { padding: var(--space-4); backdrop-filter: blur(1rem); }
+    .bad-gradient-text { background-image: linear-gradient(90deg, var(--bg-brand-default), var(--bg-info-default));
+                         -webkit-background-clip: text; background-clip: text; color: transparent; }
+    /* list rhythm */
+    .bad-cards, .ok-cards, .bad-rowgap, .ok-rows, .bad-uneven { display: grid; padding: 0; list-style: none; }
+    .bad-cards { gap: var(--space-4); }
+    .ok-cards { gap: var(--space-2); }
+    .bad-cards li, .ok-cards li { padding: var(--space-4); border: 1px solid var(--outline-surface-01); border-radius: var(--radius-l); }
+    .bad-rowgap { gap: var(--space-2); }
+    .bad-rowgap li, .ok-rows li { min-block-size: var(--row-1-min); display: flex; align-items: center; }
+    .bad-rowgap li + li, .ok-rows li + li { border-top: 1px solid var(--outline-surface-01); }
+    .bad-uneven li { min-block-size: var(--row-1-min); display: flex; align-items: center; }
+    .bad-uneven li + li { margin-block-start: var(--space-2); }
+    .bad-uneven li:last-child { margin-block-start: var(--space-4); }
+    /* sections: two that touch, and two 32px apart */
+    .bad-sections section, .ok-sections section { padding-block: 0; }
+    .ok-sections { display: grid; gap: var(--space-8); }
   </style>
   <!-- a token sheet by shape, not by name: viewport units are fine in tokens -->
   <style>:root { --ok-shape-block: 100dvh; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ok-shape-tint: #101010; } }</style>
@@ -185,7 +213,38 @@
               <label class="text-label-large"><input class="visually-hidden" type="radio" name="ok-seg" checked>Day</label>
               <label class="text-label-large"><input class="visually-hidden" type="radio" name="ok-seg">Year</label>
             </fieldset>
+            <p class="text-body-large">Sync <span class="bad-pulse" aria-label="Live"></span></p>
+            <p class="text-body-large">Loading <span class="ok-spinner" role="progressbar" aria-label="Memuat"></span></p>
+            <div class="bad-glow text-body-large">Glowing card</div>
+            <div class="ok-float text-body-large">Floating card</div>
+            <div class="bad-stripe text-body-large">Striped card</div>
+            <div class="ok-stripe text-body-large" aria-current="true">Current chapter</div>
+            <div class="bad-glass text-body-large">Glass card</div>
+            <p class="bad-gradient-text text-headline-small">Gradient title</p>
+            <button class="btn bad-emoji text-label-large">🚀 Mulai</button>
+            <button class="btn ok-emoji text-label-large" data-emoji aria-label="Suka">👍</button>
+            <div>
+              <p class="bad-eyebrow text-label-medium">Fitur baru</p>
+              <h2 class="text-headline-small">Hemat lebih cerdas</h2>
+            </div>
+            <div>
+              <p class="ok-eyebrow text-label-medium" data-eyebrow>Bab 3</p>
+              <h2 class="text-headline-small">Pecahan</h2>
+            </div>
+            <ul class="bad-cards"><li class="text-body-large">Card one</li><li class="text-body-large">Card two</li><li class="text-body-large">Card three</li></ul>
+            <ul class="ok-cards"><li class="text-body-large">Card four</li><li class="text-body-large">Card five</li><li class="text-body-large">Card six</li></ul>
+            <ul class="bad-rowgap"><li class="text-body-large">Row one</li><li class="text-body-large">Row two</li><li class="text-body-large">Row three</li></ul>
+            <ul class="ok-rows"><li class="text-body-large">Row four</li><li class="text-body-large">Row five</li><li class="text-body-large">Row six</li></ul>
+            <ul class="bad-uneven"><li class="text-body-large">Row seven</li><li class="text-body-large">Row eight</li><li class="text-body-large">Row nine</li></ul>
           </section>
+          <div class="bad-sections">
+            <section class="bad-sec-a"><p class="text-body-large">Section A</p></section>
+            <section class="bad-sec-b"><p class="text-body-large">Section B</p></section>
+          </div>
+          <div class="ok-sections">
+            <section><p class="text-body-large">Section C</p></section>
+            <section><p class="text-body-large">Section D</p></section>
+          </div>
           <!-- the same two inside the vertical scroller (regression: see check.test.mjs) -->
           <p class="bad-clip-scroller text-body-large">Clipped text in the scroller</p>
           <p class="bad-edge-scroller text-body-large">Edge text in the scroller</p>

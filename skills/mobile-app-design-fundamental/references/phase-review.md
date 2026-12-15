@@ -87,6 +87,13 @@ It prints PASS, WARN or FAIL per rule and saves screenshots to the out folder. F
 | `viewport-units` | App CSS uses viewport units (`vw`, `vh`, `vi`, `vb`, `vmin`, `vmax` and their `d`/`s`/`l` forms; container units such as `cqi` are fine) or width / height media queries, range syntax included (`600px < width`) |
 | `hover` | App CSS has `:hover` rules, nested ones included |
 | `tiers` | A primitive or brand token is used outside the semantic tier (`--bg-`, `--on-`, `--icon-`, `--outline-`, `--accent-`, `--shadow-`) |
+| `pulse` | An element in the app animates forever (a pulsing dot, a pinging badge, a blinking label). Progress is exempt: inside `role="progressbar"`, `progress` or `aria-busy="true"` (`anti-patterns.md` 27) |
+| `glow` | A `box-shadow` or `text-shadow` that is coloured (with any blur) or a halo (no offset, 24px blur or more). Focus rings (no blur) and the neutral `--shadow-float` pass (29) |
+| `stripe` | A border of 3px or more on one side only (left or right), unless the element carries the state: `aria-current`, `aria-selected`, `aria-invalid`, `aria-checked`, `aria-pressed`; `blockquote` exempt (30) |
+| `glass` | `backdrop-filter` on anything but one bar or sheet (`header`, `nav`, `footer`, `dialog`, `[data-pinned]`) (32) |
+| `gradientText` | `background-clip: text` over a gradient (31) |
+| `emoji` | An emoji on a control, heading, label, `nav` or `summary`, or leading a line as a bullet. Content marked `data-emoji` is exempt (33) |
+| `rhythm` | A list (`ul`, `ol`, `[role=list]`, or 3+ `li` / `article` siblings) whose items are unevenly spaced; cards not 8px apart; rows with a gap; gaps and dividers together (`tokens.md`, "Spacing between things") |
 
 Visually hidden elements (`.visually-hidden` and the same clip pattern) are skipped by
 `overflow`, `safe-area`, `targets` and `contrast`.
@@ -114,6 +121,10 @@ WARN rules:
   unselectable by default; content is copyable only where `DESIGN.md`'s Text selection row says so.
 - `textScale`: text does not grow at 200% (px font sizes).
 - Text styles: more than 4 content styles plus a hero (bars excluded), or more than 2 weights.
+- `eyebrow`: a small label (14px or less) right above an `h1`-`h3`. Remove it, or mark it
+  `data-eyebrow` when it says what the title does not (`anti-patterns.md` 26).
+- `sections`: two `section` / `[role=region]` siblings closer than 24px, or than 3× the gap
+  between their items.
 
 Fix every FAIL. A WARN that stays needs a reason.
 

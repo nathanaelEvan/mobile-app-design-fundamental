@@ -4,7 +4,9 @@
   Renders a mobile web app in headless Chrome as a phone (native) and on desktop (frame), and
   reports the fundamentals: 4px grid, safe area, touch targets, type scale, overflow, scrollbars,
   text selection on controls, viewport units, hover, colour tiers, stretched controls, selection
-  motion (an option is pressed in each radio group / tablist and put back) and the device shell. Node 22+, Chrome / Edge / Chromium. No installs.
+  motion (an option is pressed in each radio group / tablist and put back), the generated look
+  (pulsing dots, glow, side stripes, glass, gradient text, emoji icons, eyebrows), list and section
+  spacing, and the device shell. Node 22+, Chrome / Edge / Chromium. No installs.
 
   node check.mjs <url | html file[?query]> [--out dir] [--root selector] [--report file.md]
                  [--states "/,/detail,?screen=home"] [--type-sizes 57,45,36,32,28,24,22,16,14,12,11]
@@ -359,6 +361,7 @@ function selectionMotionProbe({ rootSel }) {
 
 function audit({ rootSel, typeSizes, full, contrast, ignoreCss }) {
   const R = { buttonType: [], stretched: [], selectMotion: [], grid: [], safe: [], targets: [], targetsOverlap: [], targetsGap: [], type: [], typeCount: null, overflow: [], truncated: [], vunits: [], hover: [],
+    pulse: [], glow: [], stripe: [], glass: [], gradientText: [], emoji: [], eyebrow: [], rhythm: [], sections: [],
     scrollbars: [], pinned: [], modalInert: [], selectGesture: [], selectChrome: [], selectText: [], tiers: [], rawColour: [], shell: [], fixed: [], covered: [], noShell: [], contrast: [], inputZoom: [], nonSemanticClick: [], info: {} };
   const root = document.querySelector(rootSel);
   if (!root) return { fatal: `no app root: no element matches ${rootSel}` };
@@ -655,6 +658,178 @@ function audit({ rootSel, typeSizes, full, contrast, ignoreCss }) {
       if (list.length < 2) continue;
       const seen = new Map(list.map((e) => [label(e), e]));
       if (seen.size > 1) R.buttonType.push(`buttons in one group render different label styles: ${[...seen].map(([k, e]) => `${name(e)} ${k}`).join(' vs ')}`);
+    }
+  }
+
+  // ---- what makes a screen look generated (anti-patterns.md 26-36) and list / section spacing
+  //      (tokens.md "Spacing between things"). Default text size only, once per state.
+  if (full) {
+    const live = (e) => !behindModal(e) && !e.closest('[inert]') && !isVisuallyHidden(e);
+    const text = (e) => { const t = (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' '); return t.length > 24 ? `${t.slice(0, 24)}…` : t; };
+    const said = (e) => { const t = text(e); return t ? ` "${t}"` : ''; };
+    const rgbaOf = (v) => {
+      const m = v && v.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%)?)?\s*\)/);
+      return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : m[5] ? m[4] / 100 : +m[4]] : null;
+    };
+    const splitTop = (v) => { const out = []; let d = 0, cur = ''; for (const ch of v) { if (ch === '(') d++; else if (ch === ')') d--; if (ch === ',' && !d) { out.push(cur); cur = ''; } else cur += ch; } return [...out, cur].map((s) => s.trim()).filter(Boolean); };
+
+    // pulse: a dot, badge or icon that animates forever. Motion answers an action or a state change;
+    // only progress (a spinner, a skeleton) may loop, and it says so with a role or aria-busy
+    const LOADING = '[role="progressbar"], progress, [aria-busy="true"], .v-progress-circular, .v-progress-linear, .v-skeleton-loader';
+    const pulsing = new Set();
+    for (const a of document.getAnimations()) {
+      const t = a.effect?.target;
+      if (!t || !root.contains(t) || pulsing.has(t) || !visible(t) || !live(t) || t.closest(LOADING)) continue;
+      if (a.playState !== 'running' || a.effect.getComputedTiming().iterations !== Infinity) continue;
+      pulsing.add(t);
+      const host = t.closest('[aria-label], p, span, li, button, a, h1, h2, h3, h4') || t;
+      R.pulse.push(`${name(t)}${said(host)} animates forever${a.animationName ? ` (${a.animationName})` : ''}: a status shows as a still dot with a text label and moves once, when it changes (anti-patterns.md 27)`);
+    }
+
+    for (const e of els) {
+      if (e instanceof SVGElement || !live(e)) continue;
+      const cs = getComputedStyle(e);
+
+      // glow: a coloured shadow (any blur), or a big halo with no offset. Material elevation is a
+      // neutral shadow that falls down (--shadow-float); a 2px focus ring has no blur and passes
+      for (const [prop, list] of [['box-shadow', cs.boxShadow], ['text-shadow', cs.textShadow]]) {
+        if (!list || list === 'none') continue;
+        const hit = splitTop(list).find((layer) => {
+          if (/\binset\b/.test(layer)) return false;
+          const c = rgbaOf(layer);
+          if (!c || c[3] < 0.15) return false;
+          const [x = 0, y = 0, blur = 0] = layer.replace(/rgba?\([^)]*\)/, '').match(/-?[\d.]+px/g)?.map(parseFloat) || [];
+          if (blur < 4) return false;
+          const coloured = Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) >= 48;
+          return coloured || (x === 0 && y === 0 && blur >= 24);
+        });
+        if (hit) R.glow.push(`${name(e)}${said(e)} ${prop}: ${hit}: glow is decoration; use the neutral elevation token (--shadow-float) on what floats, nothing elsewhere (anti-patterns.md 29)`);
+      }
+
+      // side stripe: a thick border on one side only (a "lazy accent" card). Kept for a state the
+      // element carries (current, selected, invalid) and for a blockquote's rule
+      const side = (s) => (cs[`border${s}Style`] !== 'none' ? parseFloat(cs[`border${s}Width`]) || 0 : 0);
+      const [bl, br, bt, bb] = ['Left', 'Right', 'Top', 'Bottom'].map(side);
+      if (Math.max(bl, br) >= 3 && Math.min(bl, br) < 2 && bt < 2 && bb < 2 && e.textContent.trim()
+        && !e.matches('blockquote, [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-invalid="true"], [aria-checked="true"], [aria-pressed="true"]')) {
+        R.stripe.push(`${name(e)}${said(e)} has a ${Math.max(bl, br)}px stripe on one side: keep it only for a state you can name in one word (aria-current, aria-selected, aria-invalid), else remove it (anti-patterns.md 30)`);
+      }
+
+      // gradient text
+      if ((cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text') && /gradient\(/.test(cs.backgroundImage)) {
+        R.gradientText.push(`${name(e)}${said(e)} is gradient text (background-clip: text): text is one solid ink colour (anti-patterns.md 5)`);
+      }
+
+      // eyebrow: a small label right above a heading. M3 has no overline style; the title says it
+      if (ownText(e).length && !e.closest('[data-eyebrow], header, nav, label, legend, button, a, [role="tab"], [role="button"]')
+        && !e.matches('h1, h2, h3, h4, h5, h6, [role="heading"]') && parseFloat(cs.fontSize) / fontScale <= 14.01 && e.textContent.trim().length <= 40) {
+        const next = e.nextElementSibling || (e.parentElement && e.parentElement.childElementCount === 1 ? e.parentElement.nextElementSibling : null);
+        if (next && visible(next) && next.matches('h1, h2, h3, [role="heading"]')) {
+          const gap = (next.getBoundingClientRect().top - e.getBoundingClientRect().bottom) / scale;
+          if (gap >= -1 && gap <= 24) R.eyebrow.push(`${name(e)}${said(e)} is an eyebrow above ${name(next)}${said(next)}: remove it, or keep it only when it says what the title does not (a chapter, a category) and mark it data-eyebrow (anti-patterns.md 26)`);
+        }
+      }
+    }
+
+    // glass: backdrop blur on a card or panel. One bar or sheet over scrolling content may blur
+    const GLASS_OK = 'header, nav, footer, dialog, [role="dialog"], [role="toolbar"], [data-pinned], .v-app-bar, .v-toolbar, .v-bottom-navigation';
+    const glassy = els.filter((e) => live(e) && !(e instanceof SVGElement) && (getComputedStyle(e).backdropFilter || 'none') !== 'none');
+    const barGlass = glassy.filter((e) => e.matches(GLASS_OK));
+    for (const e of glassy) {
+      if (e.matches(GLASS_OK) && e === barGlass[0]) continue;
+      R.glass.push(`${name(e)}${said(e)} blurs what is behind it (backdrop-filter)${e.matches(GLASS_OK) ? ': one blurred bar per screen' : ''}: use a solid surface; only one bar or sheet over scrolling content may blur (anti-patterns.md 32)`);
+    }
+
+    // emoji standing in for icons: on a control, a heading, a label, or leading a line as a bullet.
+    // User content that may hold emoji (chat, reviews, reactions) opts out with data-emoji
+    const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}️/u;
+    const EMOJI_HOST = 'button, a[href], [role="button"], [role="tab"], [role="menuitem"], [role="link"], h1, h2, h3, h4, h5, h6, [role="heading"], nav, label, legend, summary, th';
+    const emojiSeen = new Set();
+    for (const e of els) {
+      const own = ownText(e).map((n) => n.textContent).join(' ').trim();
+      if (!own || !EMOJI.test(own) || e.closest('[data-emoji]') || !live(e)) continue;
+      const host = e.closest(EMOJI_HOST);
+      const leading = EMOJI.test([...own][0] + ([...own][1] || ''));
+      if (!host && !leading) continue;
+      const at = host && root.contains(host) ? host : e;
+      if (emojiSeen.has(at)) continue;
+      emojiSeen.add(at);
+      R.emoji.push(`${name(at)}${said(at)} uses emoji as an icon: one SVG icon family instead (anti-patterns.md 33); data-emoji marks user content that may hold them`);
+    }
+
+    // list rhythm: repeated items in a list. Cards 8px apart (M3 cards: 8dp max), rows touching
+    // (0, the row's own padding and an optional hairline separate them), one gap per list, and never
+    // gaps and dividers together
+    const LIST = 'ul, ol, [role="list"], [role="listbox"], [role="feed"], [role="grid"]';
+    const ITEM = 'li, article, [role="listitem"], [role="option"], [role="row"]';
+    const SEP = 'hr, [role="separator"]';
+    const sig = (c) => `${c.tagName}.${[...c.classList].sort().join('.')}`;
+    const bgCache = new Map();
+    const effBg = (n) => {
+      if (!n || n === document.documentElement) return 'canvas';
+      if (bgCache.has(n)) return bgCache.get(n);
+      const c = rgbaOf(getComputedStyle(n).backgroundColor);
+      const out = c && c[3] > 0 ? c.join() : effBg(n.parentElement);
+      bgCache.set(n, out);
+      return out;
+    };
+    const isCard = (c) => {
+      const cs = getComputedStyle(c);
+      const bg = rgbaOf(cs.backgroundColor);
+      const ownBg = !!bg && bg[3] > 0 && bg.join() !== effBg(c.parentElement);
+      const boxed = ['Top', 'Right', 'Bottom', 'Left'].every((s) => cs[`border${s}Style`] !== 'none' && parseFloat(cs[`border${s}Width`]) >= 1);
+      return ownBg || boxed || cs.boxShadow !== 'none';
+    };
+    const divided = (c) => {
+      const cs = getComputedStyle(c);
+      const w = (s) => (cs[`border${s}Style`] !== 'none' ? parseFloat(cs[`border${s}Width`]) || 0 : 0);
+      return (w('Top') >= 1 || w('Bottom') >= 1) && w('Left') < 1 && w('Right') < 1;
+    };
+    const itemGap = new Map(); // list element → its gap, for the section ratio below
+    for (const p of [root, ...els]) {
+      if (!live(p) || p instanceof SVGElement) continue;
+      const kids = [...p.children].filter(visible);
+      const items = kids.filter((k) => !k.matches(SEP));
+      if (items.length < 3 || !(p.matches(LIST) || items.every((k) => k.matches(ITEM)))) continue;
+      const counts = new Map();
+      for (const k of items) counts.set(sig(k), (counts.get(sig(k)) || 0) + 1);
+      const [top, n] = [...counts].sort((a, b) => b[1] - a[1])[0];
+      if (n < 3) continue;
+      const alike = items.filter((k) => sig(k) === top);
+      const gaps = [];
+      for (let i = 1; i < alike.length; i++) {
+        const a = alike[i - 1].getBoundingClientRect(), b = alike[i].getBoundingClientRect();
+        if (b.top >= a.bottom - 0.5) gaps.push((b.top - a.bottom) / scale);
+        else if (b.left >= a.right - 0.5) gaps.push((b.left - a.right) / scale);
+      }
+      if (!gaps.length) continue;
+      const round = [...new Set(gaps.map((g) => Math.round(g)))].sort((a, b) => a - b);
+      const gap = round[round.length - 1];
+      itemGap.set(p, gap);
+      const cards = alike.filter(isCard).length * 2 >= alike.length;
+      const lines = kids.some((k) => k.matches(SEP)) || alike.filter(divided).length * 2 >= alike.length;
+      const what = `${name(p)} (${alike.length} ${cards ? 'cards' : 'rows'})`;
+      if (round[round.length - 1] - round[0] > 1) R.rhythm.push(`${what}: uneven gaps ${round.join(', ')}px: one gap per list`);
+      if (cards && gap > 0.5 && lines) R.rhythm.push(`${what}: gaps and dividers together: cards are separated by the 8px gap alone`);
+      else if (cards && round.some((g) => Math.abs(g - 8) > 0.5)) R.rhythm.push(`${what} ${round.join(', ')}px apart: cards sit 8px apart (M3 cards: 8dp)`);
+      else if (!cards && gap > 0.5 && lines) R.rhythm.push(`${what}: gaps and dividers together: rows touch, a hairline divider (or nothing) separates them`);
+      else if (!cards && gap > 0.5) R.rhythm.push(`${what} ${round.join(', ')}px apart: rows touch (0); their padding and an optional hairline divider separate them, or make them cards 8px apart`);
+    }
+
+    // sections: the space between two sections reads as a break only when it is clearly larger
+    // than the space inside them: 32 (24 on a dense screen), and at least 3× their item gap
+    const contentBox = (e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
+    for (const p of [root, ...els]) {
+      if (!live(p) || p instanceof SVGElement) continue;
+      const secs = [...p.children].filter((k) => visible(k) && k.matches('section, [role="region"]'));
+      for (let i = 1; i < secs.length; i++) {
+        const a = contentBox(secs[i - 1]), b = contentBox(secs[i]);
+        if (!a.height || !b.height || b.top < a.bottom - 0.5) continue; // side by side, or overlapping
+        const gap = (b.top - a.bottom) / scale;
+        const inner = Math.max(0, ...[...itemGap].filter(([l]) => secs[i - 1].contains(l) || secs[i].contains(l)).map(([, g]) => g));
+        const need = Math.max(24, inner * 3);
+        if (gap < need - 0.5) R.sections.push(`${name(secs[i - 1])} → ${name(secs[i])} only ${Math.round(gap)}px apart: sections 32px apart (24 when dense)${inner ? `, at least 3× the ${inner}px between their items` : ''}`);
+      }
     }
   }
 
@@ -1089,6 +1264,15 @@ const RULES = [
   ['hover', 'FAIL', 'no :hover in app CSS'],
   ['tiers', 'FAIL', 'colour tiers (no primitives in components)'],
   ['rawColour', 'WARN', 'raw colour literals in app CSS'],
+  ['pulse', 'FAIL', 'nothing loops but progress (no pulsing dots or badges)'],
+  ['glow', 'FAIL', 'no glow or coloured shadows'],
+  ['stripe', 'FAIL', 'no one-side accent stripes'],
+  ['glass', 'FAIL', 'no glass panels (backdrop blur on one bar at most)'],
+  ['gradientText', 'FAIL', 'no gradient text'],
+  ['emoji', 'FAIL', 'no emoji as icons'],
+  ['rhythm', 'FAIL', 'list rhythm: cards 8px apart, rows touch, one gap per list'],
+  ['eyebrow', 'WARN', 'no eyebrow labels above headings'],
+  ['sections', 'WARN', 'sections clearly apart (32, 24 dense, 3x the item gap)'],
   ['textScale', 'WARN', 'text follows the user font size'],
 ];
 
@@ -1284,7 +1468,8 @@ const main = async () => {
   const nStates = STATES.length || 1;
   log(`${FULL ? 'full' : 'quick'} run: ${runCount} renders, ${nStates} state${nStates > 1 ? 's' : ''}, ${Math.min(JOBS, runCount || 1)} at a time, ${Math.round((Date.now() - started) / 1000)}s${FULL ? '' : ' (--full: every viewport on every state)'}`);
   // rules that only some runs evaluate: SKIP, not PASS, when none of those runs happened
-  const FULL_ONLY = new Set(['grid', 'type', 'vunits', 'hover', 'tiers', 'rawColour', 'inputZoom', 'nonSemanticClick', 'focus']);
+  const FULL_ONLY = new Set(['grid', 'type', 'vunits', 'hover', 'tiers', 'rawColour', 'inputZoom', 'nonSemanticClick', 'focus',
+    'pulse', 'glow', 'stripe', 'glass', 'gradientText', 'emoji', 'rhythm', 'eyebrow', 'sections']);
   const didRun = (key) => (FULL_ONLY.has(key) ? results.some((x) => x.sc.full)
     : key === 'contrast' ? results.some((x) => x.sc.full || x.sc.contrast)
       : key === 'textScale' ? results.some((x) => x.sc.fontPx && results.some((y) => y.sc.key === x.sc.key && !y.sc.fontPx && !y.sc.dark && y.sc.w === x.sc.w))

@@ -63,6 +63,15 @@ near miss an `.ok-*` class.
 | button-type (FAIL) | `.bad-btn-pair`: a `<button>` and a button-styled `<a>` side by side with different label sizes |
 | safe-area | `.bad-edge` flush with the left edge (in the fixed `.tray`) |
 | covered | `.bad-under` under the app bar (native) and the status bar (frame) |
+| pulse | `.bad-pulse`: a dot with an infinite animation; `.ok-spinner` loops inside `role="progressbar"` |
+| glow | `.bad-glow`: a brand-coloured 32px halo; `.ok-float` uses `--shadow-float` |
+| stripe | `.bad-stripe`: a 4px inline-start border; `.ok-stripe` has the same with `aria-current` |
+| glass | `.bad-glass`: `backdrop-filter` on a card; the blurred `.app-bar` is the one allowed bar |
+| gradientText | `.bad-gradient-text`: `background-clip: text` over a gradient |
+| emoji | `button.bad-emoji` "🚀 Mulai"; `.ok-emoji` is a reaction marked `data-emoji` |
+| rhythm | `.bad-cards` 16px apart (`.ok-cards` 8); `.bad-rowgap` rows with a gap and dividers (`.ok-rows` touch); `.bad-uneven` 8 then 16 |
+| eyebrow (WARN) | `.bad-eyebrow` above an `h2`; `.ok-eyebrow` is marked `data-eyebrow` |
+| sections (WARN) | `.bad-sec-a` / `.bad-sec-b` touch; the `.ok-sections` pair is 32px apart |
 
 Near misses that must stay quiet: `50cqi` / `100cqb`, an `@container` query, an `:active` rule, a
 `:not(:hover)` rule, a 16px `textarea`, a native checkbox whose 48px `<label>` is the target (UA

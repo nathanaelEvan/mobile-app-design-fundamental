@@ -69,6 +69,15 @@ const LABEL = {
   hover: 'no :hover in app CSS',
   tiers: 'colour tiers (no primitives in components)',
   rawColour: 'raw colour literals in app CSS',
+  pulse: 'nothing loops but progress (no pulsing dots or badges)',
+  glow: 'no glow or coloured shadows',
+  stripe: 'no one-side accent stripes',
+  glass: 'no glass panels (backdrop blur on one bar at most)',
+  gradientText: 'no gradient text',
+  emoji: 'no emoji as icons',
+  rhythm: 'list rhythm: cards 8px apart, rows touch, one gap per list',
+  eyebrow: 'no eyebrow labels above headings',
+  sections: 'sections clearly apart (32, 24 dense, 3x the item gap)',
   textScale: 'text follows the user font size',
 };
 
@@ -205,6 +214,18 @@ const BAD = [
   ['safe', 'FAIL', 'p.bad-edge', '"Edge text" 0px /'],
   ['covered', 'FAIL', 'p.bad-under', 'is hidden under header.app-bar'],
   ['covered', 'FAIL', 'p.bad-under', 'sits under the status bar'],
+  // the generated look (anti-patterns.md 26-36) and list / section spacing
+  ['pulse', 'FAIL', 'span.bad-pulse', 'animates forever'],
+  ['glow', 'FAIL', 'div.bad-glow', 'box-shadow'],
+  ['stripe', 'FAIL', 'div.bad-stripe', '4px stripe on one side'],
+  ['glass', 'FAIL', 'div.bad-glass', 'backdrop-filter'],
+  ['gradientText', 'FAIL', 'p.bad-gradient-text', 'gradient text'],
+  ['emoji', 'FAIL', 'button.btn.bad-emoji', 'emoji as an icon'],
+  ['rhythm', 'FAIL', 'ul.bad-cards (3 cards) 16px apart', 'cards sit 8px apart'],
+  ['rhythm', 'FAIL', 'ul.bad-rowgap (3 rows)', 'gaps and dividers together'],
+  ['rhythm', 'FAIL', 'ul.bad-uneven (3 rows)', 'uneven gaps 8, 16px'],
+  ['eyebrow', 'WARN', 'p.bad-eyebrow', 'is an eyebrow above h2'],
+  ['sections', 'WARN', 'section.bad-sec-a → section.bad-sec-b only 0px apart'],
 ];
 
 test('bad.html fails (exit 1)', opts, async () => {
@@ -234,6 +255,8 @@ test('bad.html: near misses stay quiet', opts, async () => {
     'Fluid hero', // clamp() + cqi type is exempt from the type scale
     ':has(', // :root:has(meta[name=color-scheme]) is a root: its tokens are not app rules (tiers, rawColour)
     'dvh', // a token-shaped inline <style> is a token sheet: no viewport-unit rule
+    'header.app-bar blurs', // one blurred bar over the scroller is fine (glass)
+    'Section C', // two sections 32px apart (sections)
   ]) assert.ok(!details.some((d) => d.includes(needle)), `"${needle}" should not be reported:\n${details.filter((d) => d.includes(needle)).join('\n')}`);
   // rawColour prints 3 locations only: the count proves .bad-raw's 4 border longhands are all it found
   // (not the :root:has() tokens, nor .ok-nested-var's literal inside a nested var() fallback)

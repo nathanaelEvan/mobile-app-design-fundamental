@@ -27,16 +27,32 @@ Scale: 4, 8, 12, 16, 20, 24, 32, 40, 48, 56, 64, 80, 96 → `--space-1` … `--s
 | Navigation bar | 80 + bottom inset | — |
 | Top app bar | 64 + top inset | — |
 
-Common spacings:
-| Use | px |
-|---|---|
-| Screen side margin (safe area) | 16 |
-| Between unrelated sections | 32 |
-| Between items inside a group | 8-12 |
-| Section header to its content | 8 |
-| Inside a card | 16 |
-| Between two small touch targets | 8 minimum |
-| Icon to its label | 8 |
+### Spacing between things
+
+Material's values, one per use. A range invites a different pick on every screen, so these values
+are exact:
+
+| Use | px | Why |
+|---|---|---|
+| Screen side margin (safe area) | 16 | M3 compact margin |
+| Between list **rows** (not cards) | 0: rows touch | A row brings its own padding and min height (56 / 72 / 88); a 1px divider (full width or inset to the text) or nothing separates them |
+| List padding, top and bottom | 8 | Material lists |
+| Between **cards**, in a list, a grid or a carousel | 8 | M3 cards: 8dp max between cards |
+| Carousel | 8 gap, the first card 16 from the edge | Cards + side margin |
+| Inside a card | 16 | M3 cards |
+| Section header to its content | 8 | |
+| Between sections | 32 (24 on a dense screen) | Material sets no number; this one keeps the ratio below |
+| Between two small touch targets | 8 minimum | |
+| Icon to its label | 8 | |
+
+- **Ratio.** The space between sections is at least 3× the space between the items inside them.
+  Proximity is what makes the groups readable: items 8 apart, sections at least 24.
+- **Cards or dividers, never both.** Cards are separated by the 8 gap alone. Rows by a hairline
+  divider or nothing, and no gap.
+- **One gap per list.** Every item in a list sits the same distance from the next.
+- The checker reports `rhythm` (cards 8 apart, rows touching, one gap, not both) and `sections`
+  (WARN: sections closer than 24, or than 3× their item gap). It reads `ul`, `ol`, `[role=list]`
+  and lists of `li` / `article`, and `section` / `[role=region]` siblings, so use those elements.
 
 ## Safe area
 

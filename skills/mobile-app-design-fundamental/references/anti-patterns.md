@@ -51,6 +51,43 @@ Each with its fix. The checker catches some; the rest you catch by looking.
 25. **Static selection.** A segmented button, tab or chip that cuts from one option to the next.
     → The indicator slides to the new option, or the selected state fades in (`motion.md`).
 
+The next ones are the tells that show up most across published "AI slop" catalogues. The checker
+(`check.mjs`) catches the ones marked *(checked)*.
+
+26. **Eyebrows.** A small label, often uppercase and letter-spaced, above a title ("FITUR",
+    "OVERVIEW", "Dashboard" above "Dashboard"). M3 has no overline style; the title already says it.
+    → Remove it. Keep one only when it says what the title and the top app bar do not (a chapter,
+    "Bab 3", a category above an article title), and mark it `data-eyebrow`. *(checked, WARN)*
+27. **Pulsing dots.** A dot or badge that pulses, pings or blinks ("Live", "Online", "Baru"),
+    forever. → A status is a still dot with a text label. It moves once, when the status really
+    changes. Only progress (a spinner, a skeleton) loops, and it says so: `role="progressbar"` or
+    `aria-busy="true"`. *(checked)*
+28. **Badge garnish.** "New", "Beta", "AI" or "Pro" pills on titles and menu items that stand for no
+    real state. → A badge is a count or a state the user acts on (unread, an order status).
+29. **Glow.** Coloured shadows, a blurred halo around a card or a FAB, neon `text-shadow`. → Neutral
+    elevation (`--shadow-float`) on what floats, nothing elsewhere (`tokens.md`, Colour). *(checked)*
+30. **Side stripes.** A thick border on one side of a card or row, often a different colour per card.
+    → Only for a state you can name in one word (selected, error, overdue), carried by the element
+    (`aria-current`, `aria-selected`, `aria-invalid`). Otherwise remove it. *(checked)*
+31. **Gradient text.** A headline or a number filled with a gradient (`background-clip: text`). →
+    One solid ink colour (5 covers the rest of gradients). *(checked)*
+32. **Glass.** `backdrop-filter: blur` on cards and panels. → Solid surfaces. One bar or sheet that
+    sits over scrolling content may blur, one per screen. *(checked)*
+33. **Emoji as icons.** Emoji on buttons, headings, navigation, labels or as bullets. → One SVG icon
+    family (7). Emoji look different on every OS, so they are never "one family", in a playful app
+    either. User content that may hold emoji (chat, reviews, reactions) is marked `data-emoji`.
+    *(checked)*
+34. **Iconitis.** An icon in a tinted square or circle above every card title or section heading. →
+    Icons only where they speed recognition (7); a title does not need one to be a title.
+35. **Ambient motion.** Every element fades up as it enters, bounce or elastic easing, an icon that
+    spins or wiggles for no reason. → Motion answers an action or a state change (`motion.md`).
+36. **Uniform or random spacing.** The gap between sections equals the gap between items, or card
+    gaps drift from list to list (12 here, 16 there, 10 in a third). → Material spacing, exact:
+    rows touch, cards 8 apart, section header to content 8, sections 32 apart (`tokens.md`, "Spacing
+    between things"). *(checked: `rhythm`, `sections`)*
+37. **Decorative data.** A sparkline with no values, a progress ring that means nothing, round fake
+    numbers ("10.000+ pengguna"). → A chart the user can read, real numbers (2 and 9).
+
 ## Tone
 
 `DESIGN.md`'s Brand tone row decides how strict 4, 5 and 7 are. **Calm** and **premium** keep them
@@ -62,4 +99,5 @@ as written. **Playful** (children, students, games, rewards) relaxes them, withi
 - **Icons** (7): full-colour icons are fine if they are **one family** (one style, one stroke, one
   palette), drawn from tokens or as illustration assets. Still only where they speed recognition.
 - A mascot is fine (`components.md`, "Illustration and mascot"); one per screen at most.
-Nothing else relaxes: grid, type scale, targets, contrast and one primary action stay.
+Nothing else relaxes: grid, type scale, targets, contrast and one primary action stay, and so do
+26-37 (a playful app still has no pulsing dots, glow, glass or emoji icons).

@@ -11,8 +11,10 @@
 4. Group by something meaningful (date: "Hari ini", "Kemarin") with section headers (title-small).
 5. FAB or top-bar action for "add", not both.
 
-**Budget:** one leading and one trailing element per row; 1px dividers or 8px gaps, not both;
-no card per row unless rows are visual objects (photos, products).
+**Budget:** one leading and one trailing element per row. Rows touch: a 1px divider or nothing
+between them, no gap. No card per row unless rows are visual objects (photos, products); cards sit
+8px apart, no dividers. Sections (date groups) 32 apart, header to its rows 8 (`tokens.md`,
+"Spacing between things").
 
 **Fails:** card per row with shadows; an icon in a coloured circle on every row; truncating the
 title to one line when the second line is the useful part; infinite scroll with no position cue.
